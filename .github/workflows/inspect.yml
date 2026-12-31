@@ -1,0 +1,24 @@
+name: inspect
+on:
+  workflow_call:
+permissions:
+  id-token: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request a token and print its claims
+        run: |
+          curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=oidc-inspect" | jq -r .value > token
+          python3 - <<'P'
+          import base64, json
+          for part in open("token").read().split(".")[:2]:
+              print(json.dumps(json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))), indent=2, sort_keys=True))
+          P
+      - uses: actions/upload-artifact@v7
+        with:
+          name: token
+          path: token
+          retention-days: 1
