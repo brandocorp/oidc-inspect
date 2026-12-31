@@ -11,7 +11,7 @@ jobs:
       - name: Request a token and print its claims
         run: |
           curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=oidc-inspect" | jq -r .value > token
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=countersign-sandbox" | jq -r .value > token
           python3 - <<'P'
           import base64, json
           for part in open("token").read().split(".")[:2]:
