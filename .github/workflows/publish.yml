@@ -14,22 +14,8 @@ jobs:
       - name: Test the digest script
         run: python3 -m unittest discover -s .github/actions/countersign-sign -q
       - name: Sign the configuration
-        id: sign
         uses: ./.github/actions/countersign-sign
         with:
           directory: terraform
           countersign-url: https://lhefdtj27hifwdauwr43rdwwyi0cojey.lambda-url.us-west-2.on.aws
           audience: countersign-sandbox
-      - name: Replay test (temporary)
-        env:
-          DIGEST: ${{ steps.sign.outputs.digest }}
-          URL: https://lhefdtj27hifwdauwr43rdwwyi0cojey.lambda-url.us-west-2.on.aws
-        run: |
-          set -euo pipefail
-          TOKEN=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=countersign-sandbox" | jq -r .value)
-          BODY="{\"type\":\"tf-config\",\"digest\":\"$DIGEST\"}"
-          FIRST=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$BODY" "$URL/v1/sign")
-          SECOND=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$BODY" "$URL/v1/sign")
-          echo "first use: $FIRST, second use of the same token: $SECOND"
-          test "$FIRST" = 200
-          test "$SECOND" = 401
