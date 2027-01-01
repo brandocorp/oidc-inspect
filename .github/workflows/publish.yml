@@ -1,0 +1,28 @@
+name: publish
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      COUNTERSIGN_URL: https://lhefdtj27hifwdauwr43rdwwyi0cojey.lambda-url.us-west-2.on.aws
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the digest script
+        run: python3 -m unittest discover -s scripts -q
+      - name: Compute the configuration digest
+        id: digest
+        run: echo "digest=$(python3 scripts/configdigest.py terraform)" >> "$GITHUB_OUTPUT"
+      - name: Ask countersign to sign it
+        env:
+          DIGEST: ${{ steps.digest.outputs.digest }}
+        run: |
+          TOKEN=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=countersign-sandbox" | jq -r .value)
+          curl -sSf -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d "{\"type\":\"tf-config\",\"digest\":\"$DIGEST\"}" "$COUNTERSIGN_URL/v1/sign" > envelope.json
+          echo "signed $DIGEST"
