@@ -17,6 +17,6 @@ terraform {
 
 resource "null_resource" "demo" {
   triggers = {
-    message = "countersign demo"
+    message = "countersign demo, signed update"
   }
 }
