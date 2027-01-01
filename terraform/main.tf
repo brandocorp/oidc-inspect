@@ -18,5 +18,6 @@ terraform {
 resource "null_resource" "demo" {
   triggers = {
     message = "countersign demo, signed update"
+    timestamp = "2027-01-01T17:29:16Z"
   }
 }
