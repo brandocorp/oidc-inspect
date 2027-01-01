@@ -2,7 +2,7 @@ terraform {
   cloud {
     organization = "brandocorp-test"
 
-    workspace {
+    workspaces {
       name = "countersign-demo"
     }
   }
