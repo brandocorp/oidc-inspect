@@ -1,0 +1,33 @@
+name: countersign sign
+description: Compute the digest of a Terraform directory and ask countersign to sign it for the calling workflow.
+inputs:
+  directory:
+    description: The Terraform configuration directory to sign.
+    required: true
+  countersign-url:
+    description: The countersign service URL.
+    required: true
+  audience:
+    description: The audience countersign expects in the GitHub token. Must match its COUNTERSIGN_AUDIENCE.
+    required: true
+outputs:
+  digest:
+    description: The digest that was signed.
+    value: ${{ steps.sign.outputs.digest }}
+runs:
+  using: composite
+  steps:
+    - id: sign
+      shell: bash
+      env:
+        INPUT_DIRECTORY: ${{ inputs.directory }}
+        INPUT_COUNTERSIGN_URL: ${{ inputs.countersign-url }}
+        INPUT_AUDIENCE: ${{ inputs.audience }}
+      run: |
+        set -euo pipefail
+        DIGEST=$(python3 "$GITHUB_ACTION_PATH/configdigest.py" "$INPUT_DIRECTORY")
+        TOKEN=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$INPUT_AUDIENCE" | jq -r .value)
+        curl -sSf -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+          -d "{\"type\":\"tf-config\",\"digest\":\"$DIGEST\"}" "$INPUT_COUNTERSIGN_URL/v1/sign" > "$RUNNER_TEMP/envelope.json"
+        echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+        echo "signed $DIGEST"
